@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>writebetter</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="rec"></span>writebetter</a>
+    <nav><a href="./#posts">← 글 목록</a></nav>
+  </header>
+
+  <main class="wrap">
+    <div class="detail">
+      <div>
+        <div id="head" class="reveal"></div>
+        <div class="tabs" role="tablist" id="tabs"></div>
+        <div class="toolbar">
+          <button class="btn primary" id="btnSave">💾 구글 드라이브에 저장</button>
+          <button class="btn save" id="btnSaveAll">💾 4개 모두 저장</button>
+          <button class="btn" id="btnEdit">✏️ 고치기</button>
+          <button class="btn" id="btnCopy">📋 복사</button>
+          <button class="btn" id="btnGem" title="제미나이가 처음 쓴 초안과 비교">🔍 제미나이 원본</button>
+          <span class="hint" id="saveState"></span>
+        </div>
+        <div class="doc" id="doc"><div class="md" id="view"></div><textarea class="editor" id="editor" hidden aria-label="글 고치기"></textarea></div>
+      </div>
+      <aside class="side" id="side"></aside>
+    </div>
+  </main>
+  <footer>writebetter</footer>
+  <div class="toast" id="toast"></div>
+  <script src="assets/common.js"></script>
+  <script src="assets/post.js"></script>
+</body>
+</html>

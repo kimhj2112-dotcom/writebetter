@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>writebetter · 글 제작 작업실</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="rec"></span>writebetter</a>
+    <nav><a href="#posts">완성된 글</a><a href="docs/WRITING_RULES.md" target="_blank">글쓰기 규칙</a></nav>
+  </header>
+
+  <section class="hero">
+    <div class="glow" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">제미나이 유튜브 분석 → Claude 자료조사·인용 → 구글 드라이브</span>
+        <h1>주제 하나로<br><span class="hl">글 네 편</span>을 한 번에.</h1>
+        <p class="lead">글 만들기를 누르면 Paseo로 Claude가 실행돼 제미나이에게 유튜브 조회수 상위 영상을 분석시켜 같은 스타일의 초안을 받고, content-research-writer 스킬로 자료를 조사해 인용을 넣은 <b>블로그글 · 15분 유튜브대본 · 노래가사 · 쇼츠대본</b>을 만듭니다.</p>
+        <div class="make">
+          <input id="topic" placeholder="주제를 입력하세요 (예: 50대 노후 준비 순서)" maxlength="200" aria-label="주제">
+          <button id="btnMake" class="btn-make">✍️ 글 만들기</button>
+        </div>
+        <div class="hint" id="makeHint" style="margin-top:8px">Paseo 연결 확인 중…</div>
+        <ol class="pipeline" id="pipeline">
+          <li style="--i:0" data-s="analyzing"><b>①</b>유튜브 조회순 분석</li>
+          <li style="--i:1" data-s="drafting"><b>②</b>제미나이 초안</li>
+          <li style="--i:2" data-s="research"><b>③</b>자료조사·인용</li>
+          <li style="--i:3" data-s="writing"><b>④</b>개선본 4종</li>
+          <li style="--i:4" data-s="reviewing"><b>⑤</b>평가·등록</li>
+          <li style="--i:5" data-s="saving"><b>⑥</b>드라이브 저장</li>
+        </ol>
+        <div class="jobs" id="jobs"></div>
+      </div>
+      <div class="paper" id="heroPaper"><div class="ph">아직 만든 글이 없어요</div></div>
+    </div>
+  </section>
+
+  <main class="wrap">
+    <section class="block" id="posts">
+      <div class="sec-head"><h2>완성된 글</h2><span id="count"></span></div>
+      <div class="grid" id="grid"></div>
+    </section>
+  </main>
+
+  <footer>writebetter · 로컬 작업실 — 글은 이 PC에 있고, 구글 드라이브에는 「저장」을 눌렀을 때만 올라갑니다</footer>
+  <div class="toast" id="toast"></div>
+  <script src="assets/common.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
