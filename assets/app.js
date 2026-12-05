@@ -62,7 +62,7 @@ async function loadJobs() {
 }
 
 // ── 파일 넣기: 📎 버튼 · 끌어다 놓기 · Ctrl+V (파일·이미지·긴 글) ──
-const EXTS = ["txt", "md", "csv", "json", "srt", "html", "htm", "pdf", "docx", "pptx", "xlsx", "png", "jpg", "jpeg", "webp", "gif"];
+const EXTS = ["txt", "md", "markdown", "csv", "json", "srt", "html", "htm", "pdf", "docx", "pptx", "xlsx", "png", "jpg", "jpeg", "webp", "gif"];
 const MAX_FILES = 10, MAX_MB = 20, LONG_TEXT = 200;
 let attached = [], pasteN = 0;
 const kb = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))}KB` : `${(n / 1048576).toFixed(1)}MB`);
@@ -112,13 +112,21 @@ document.addEventListener("paste", (e) => {
   }
 });
 
+const OLD_SERVER = "예전 서버가 떠 있어 파일을 못 읽었어요. 검은 서버 창을 모두 닫고 start.bat 을 다시 실행해 주세요";
+
 async function make(force = false) {
   const topic = $("#topic").value.trim();
   if (!topic && !attached.length) { $("#topic").focus(); return toast("주제를 입력하거나 파일을 넣어 주세요"); }
   const btn = $("#btnMake"); btn.disabled = true;
   try {
+    if (attached.length) {
+      // 파일 기능이 없는 예전 서버가 같은 포트에 떠 있으면 파일이 버려진다 → 미리 알린다
+      const h = await api("api/health").catch(() => ({}));
+      if (!(h.features || []).includes("files")) throw new Error(OLD_SERVER);
+    }
     const files = await Promise.all(attached.map(async (f) => ({ name: f.name, data: await toBase64(f) })));
-    await post("api/make", { topic, force, files });
+    const job = await post("api/make", { topic, force, files });
+    if (files.length && !(job.inputs || []).length) throw new Error(OLD_SERVER);
     toast(`시작했어요 · ${topic || `파일 ${files.length}개`}`);
     $("#topic").value = ""; attached = []; drawFiles();
   } catch (e) {

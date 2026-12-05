@@ -42,9 +42,22 @@ PROMPTS = ROOT / "prompts"
 ACTIVE = {"queued", "analyzing", "drafting", "research", "writing", "reviewing"}
 SLUG_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$")
 # 첨부 파일: 에이전트(Claude)가 읽을 수 있는 형식만 받는다
-INPUT_EXTS = {".txt", ".md", ".csv", ".json", ".srt", ".html", ".htm", ".pdf", ".docx", ".pptx", ".xlsx",
-              ".png", ".jpg", ".jpeg", ".webp", ".gif"}
+TEXT_EXTS = {".txt", ".md", ".markdown", ".csv", ".json", ".srt", ".html", ".htm"}
+INPUT_EXTS = TEXT_EXTS | {".pdf", ".docx", ".pptx", ".xlsx", ".png", ".jpg", ".jpeg", ".webp", ".gif"}
 MAX_FILES, MAX_FILE_MB, MAX_BODY_MB = 10, 20, 60
+FEATURES = ["files", "text-utf8"]  # 화면이 서버 버전을 확인하는 데 쓴다 (예전 서버가 떠 있으면 알려 준다)
+
+
+def to_utf8(data):
+    """한국어 Windows 메모장 파일(CP949/ANSI)·UTF-16·BOM 을 UTF-8 로 바꾼다 — 에이전트가 글자 깨짐 없이 읽도록."""
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return data.decode("utf-16").encode("utf-8")
+    for enc in ("utf-8-sig", "cp949"):
+        try:
+            return data.decode(enc).encode("utf-8")
+        except UnicodeDecodeError:
+            pass
+    return data.decode("utf-8", errors="replace").encode("utf-8")
 lock = threading.Lock()
 
 
@@ -135,6 +148,8 @@ def decode_files(files):
             raise ValueError(f"빈 파일이에요: {name}")
         if len(data) > MAX_FILE_MB * 1024 * 1024:
             raise ValueError(f"{name} 이(가) {MAX_FILE_MB}MB 보다 커요")
+        if ext in TEXT_EXTS:
+            data = to_utf8(data)
         out.append((clean_filename(name, used), data))
     return out
 
@@ -264,7 +279,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(200, read_json(INDEX_FILE, {"posts": []}))
         if path == "/api/health":
             return self.send_json(200, {"provider": PROVIDER, "mode": MODE or "default",
-                                        "drive": str(DRIVE_DIR), "drive_ok": DRIVE_DIR.parent.is_dir()})
+                                        "drive": str(DRIVE_DIR), "drive_ok": DRIVE_DIR.parent.is_dir(),
+                                        "features": FEATURES, "pid": os.getpid()})
         if path == "/api/jobs":
             return self.send_json(200, {"jobs": jobs_view()})
         if path.startswith(("/.git", "/data/", "/prompts/", "/tools/", "/.claude")) or path.endswith((".py", ".bat")):
@@ -305,6 +321,13 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    srv = ThreadingHTTPServer((HOST, PORT), Handler)
+    # Windows 는 allow_reuse_address 가 켜져 있으면 같은 포트에 서버가 겹쳐 뜬다 (예전 서버가 요청을 가로챔). 막는다.
+    ThreadingHTTPServer.allow_reuse_address = os.name != "nt"
+    try:
+        srv = ThreadingHTTPServer((HOST, PORT), Handler)
+    except OSError:
+        print(f"이미 {PORT} 번 포트에 writebetter 서버가 떠 있어요.")
+        print("코드를 고친 뒤라면 그 서버 창을 닫고 start.bat 을 다시 실행하세요. (그냥 쓰려면 브라우저에서 http://localhost:%d)" % PORT)
+        sys.exit(1)
     print(f"writebetter → http://{'localhost' if HOST == '127.0.0.1' else HOST}:{PORT}")
     srv.serve_forever()
