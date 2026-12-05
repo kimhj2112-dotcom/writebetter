@@ -5,7 +5,7 @@ const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const STEPS = ["queued", "analyzing", "drafting", "research", "writing", "reviewing", "done"];
 const LABEL = { queued: "대기", analyzing: "유튜브 조회순 분석", drafting: "제미나이 초안", research: "자료조사·인용", writing: "개선본 작성", reviewing: "평가", done: "완료", failed: "실패" };
 const ACTIVE = new Set(STEPS.slice(0, 6));
-const KINDS = [["blog", "블로그글", "blog.md"], ["youtube", "유튜브대본", "youtube.md"], ["lyrics", "노래가사", "lyrics.md"], ["shorts", "쇼츠대본", "shorts.md"]];
+const KINDS = [["blog", "블로그글", "blog.md"], ["youtube", "유튜브대본", "youtube.md"], ["lyrics", "노래가사", "lyrics.md"], ["shorts", "쇼츠대본", "shorts.md"], ["motion", "모션그래픽", "motion.md"]];
 
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");

@@ -97,18 +97,35 @@ const toBase64 = (f) => new Promise((ok, bad) => {
 $("#btnAttach").addEventListener("click", () => $("#fileIn").click());
 $("#fileIn").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
 const zone = $("#dropZone");
-["dragenter", "dragover"].forEach((t) => zone.addEventListener(t, (e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); zone.classList.add("over"); } }));
-["dragleave", "drop"].forEach((t) => zone.addEventListener(t, (e) => { if (t === "dragleave" && zone.contains(e.relatedTarget)) return; zone.classList.remove("over"); }));
-zone.addEventListener("drop", (e) => { e.preventDefault(); addFiles(e.dataTransfer.files); });
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+// 화면 어디에 놓아도 받는다 (입력 칸 밖에 놓으면 브라우저가 md 파일을 새 탭으로 열어 버리던 문제)
+["dragenter", "dragover"].forEach((t) => document.addEventListener(t, (e) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; zone.classList.add("over"); } }));
+document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) zone.classList.remove("over"); });
+document.addEventListener("drop", (e) => { zone.classList.remove("over"); if (!hasFiles(e)) return; e.preventDefault(); addFiles(e.dataTransfer.files); toast(`파일 ${e.dataTransfer.files.length}개를 넣었어요`); });
+
+const PATH_RE = /^\s*(?:file:\/\/\/?|[a-zA-Z]:\\|\\\\)\S.*\.[a-z0-9]{1,8}\s*$/i;
+const LINES = (t) => t.split(/\r?\n/);
 document.addEventListener("paste", (e) => {
   const cd = e.clipboardData; if (!cd) return;
-  if (cd.files?.length) { e.preventDefault(); addFiles(cd.files); toast("파일을 넣었어요"); return; }
-  // 주제 칸에 긴 글을 붙여넣으면 글 파일로 넣는다 (주제 칸은 200자까지라)
-  const t = cd.getData("text/plain");
-  if (e.target === $("#topic") && t && t.trim().length > LONG_TEXT) {
+  // 파일은 files 에 없고 items 에만 있을 때가 있다
+  let files = [...(cd.files || [])];
+  if (!files.length) files = [...(cd.items || [])].filter((i) => i.kind === "file").map((i) => i.getAsFile()).filter(Boolean);
+  if (files.length) { e.preventDefault(); addFiles(files); toast(`파일 ${files.length}개를 넣었어요`); return; }
+  const t = cd.getData("text/plain") || "";
+  // 탐색기에서 복사(Ctrl+C)한 파일은 Edge·크롬이 내용을 넘겨주지 않는다 → 파일 고르기 창을 대신 연다
+  const pathOnly = t.trim() && LINES(t.trim()).every((l) => PATH_RE.test(l));
+  if (pathOnly || (!t.trim() && [...(cd.types || [])].includes("Files"))) {
     e.preventDefault();
-    addFiles([new File([t], `붙여넣은 글 ${++pasteN}.txt`, { type: "text/plain" })]);
-    toast(`긴 글(${t.trim().length.toLocaleString()}자)은 파일로 넣었어요`);
+    toast("탐색기에서 복사한 파일은 브라우저가 못 읽어요 — 파일 고르기 창을 열게요 (끌어다 놓아도 돼요)");
+    $("#fileIn").click();
+    return;
+  }
+  // 주제 칸에 여러 줄 글(md 내용 등)이나 긴 글을 붙여넣으면 글 파일로 넣는다 (주제 칸은 한 줄·200자라 줄바꿈이 사라짐)
+  if (e.target === $("#topic") && t.trim() && (t.trim().length > LONG_TEXT || LINES(t.trim()).length > 1)) {
+    e.preventDefault();
+    const md = /^\s*(#|[-*] |\d+\. |>)/m.test(t);
+    addFiles([new File([t], `붙여넣은 글 ${++pasteN}.${md ? "md" : "txt"}`, { type: "text/plain" })]);
+    toast(`붙여넣은 글(${t.trim().length.toLocaleString()}자)을 파일로 넣었어요`);
   }
 });
 

@@ -18,6 +18,7 @@ KINDS = {
     "youtube": ("유튜브대본", "youtube.md"),
     "lyrics": ("노래가사", "lyrics.md"),
     "shorts": ("쇼츠대본", "shorts.md"),
+    "motion": ("모션그래픽프롬프트", "motion.md"),
 }
 
 if hasattr(sys.stdout, "reconfigure"):
