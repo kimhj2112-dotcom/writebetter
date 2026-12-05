@@ -11,7 +11,7 @@ async function loadPosts() {
     <a class="card reveal" style="--d:${i}" href="post.html?slug=${encodeURIComponent(p.slug)}">
       <div class="top"></div>
       <div class="body">
-        <div class="meta"><span>${esc(p.date)}</span><span>· 출처 ${p.sources || 0}개</span></div>
+        <div class="meta"><span>${esc(p.date)}</span><span>· 출처 ${p.sources || 0}개</span>${p.inputs ? `<span>· 📎 파일 ${p.inputs}개</span>` : ""}</div>
         <h3>${esc(p.title)}</h3>
         ${p.summary ? `<div class="sum">${esc(p.summary)}</div>` : ""}
         <div class="kinds">${KINDS.map(([k, label]) => `<span class="chip k ${p.saved?.[k] ? "saved" : ""}"><b>${label}</b>${(p.pieces?.[k] || 0).toLocaleString()}자${p.saved?.[k] ? " ✓" : ""}</span>`).join("")}</div>
@@ -61,14 +61,66 @@ async function loadJobs() {
   clearTimeout(loadJobs.t); loadJobs.t = setTimeout(() => loadJobs().catch(() => {}), running ? 4000 : 15000);
 }
 
+// ── 파일 넣기: 📎 버튼 · 끌어다 놓기 · Ctrl+V (파일·이미지·긴 글) ──
+const EXTS = ["txt", "md", "csv", "json", "srt", "html", "htm", "pdf", "docx", "pptx", "xlsx", "png", "jpg", "jpeg", "webp", "gif"];
+const MAX_FILES = 10, MAX_MB = 20, LONG_TEXT = 200;
+let attached = [], pasteN = 0;
+const kb = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))}KB` : `${(n / 1048576).toFixed(1)}MB`);
+
+function addFiles(list) {
+  for (let f of list) {
+    const ext = (f.name.split(".").pop() || "").toLowerCase();
+    if (!EXTS.includes(ext)) { toast(`읽을 수 없는 형식이에요: ${f.name}`); continue; }
+    if (f.size > MAX_MB * 1048576) { toast(`${f.name} 이(가) ${MAX_MB}MB 보다 커요`); continue; }
+    if (attached.length >= MAX_FILES) { toast(`파일은 ${MAX_FILES}개까지 넣을 수 있어요`); break; }
+    // 클립보드 이미지는 이름이 모두 image.png 라 번호를 붙인다
+    if (/^image\.(png|jpe?g|gif|webp)$/i.test(f.name)) f = new File([f], `붙여넣은 이미지 ${++pasteN}.${ext}`, { type: f.type });
+    if (attached.some((a) => a.name === f.name && a.size === f.size)) continue;
+    attached.push(f);
+  }
+  drawFiles();
+}
+
+function drawFiles() {
+  $("#files").innerHTML = attached.map((f, i) => `<span class="file">📄 ${esc(f.name)} <small>${kb(f.size)}</small><button type="button" data-i="${i}" aria-label="${esc(f.name)} 빼기">✕</button></span>`).join("");
+  document.querySelectorAll("#files button").forEach((b) => b.addEventListener("click", () => { attached.splice(+b.dataset.i, 1); drawFiles(); }));
+  $("#topic").placeholder = attached.length ? "주제 (비우면 파일을 읽고 정해요)" : "주제를 입력하거나 파일을 붙여넣으세요 (Ctrl+V · 끌어다 놓기)";
+}
+
+const toBase64 = (f) => new Promise((ok, bad) => {
+  const r = new FileReader();
+  r.onload = () => ok(String(r.result).split(",")[1] || "");
+  r.onerror = () => bad(new Error(`${f.name} 을(를) 읽지 못했어요`));
+  r.readAsDataURL(f);
+});
+
+$("#btnAttach").addEventListener("click", () => $("#fileIn").click());
+$("#fileIn").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+const zone = $("#dropZone");
+["dragenter", "dragover"].forEach((t) => zone.addEventListener(t, (e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); zone.classList.add("over"); } }));
+["dragleave", "drop"].forEach((t) => zone.addEventListener(t, (e) => { if (t === "dragleave" && zone.contains(e.relatedTarget)) return; zone.classList.remove("over"); }));
+zone.addEventListener("drop", (e) => { e.preventDefault(); addFiles(e.dataTransfer.files); });
+document.addEventListener("paste", (e) => {
+  const cd = e.clipboardData; if (!cd) return;
+  if (cd.files?.length) { e.preventDefault(); addFiles(cd.files); toast("파일을 넣었어요"); return; }
+  // 주제 칸에 긴 글을 붙여넣으면 글 파일로 넣는다 (주제 칸은 200자까지라)
+  const t = cd.getData("text/plain");
+  if (e.target === $("#topic") && t && t.trim().length > LONG_TEXT) {
+    e.preventDefault();
+    addFiles([new File([t], `붙여넣은 글 ${++pasteN}.txt`, { type: "text/plain" })]);
+    toast(`긴 글(${t.trim().length.toLocaleString()}자)은 파일로 넣었어요`);
+  }
+});
+
 async function make(force = false) {
   const topic = $("#topic").value.trim();
-  if (!topic) { $("#topic").focus(); return toast("주제를 먼저 입력해 주세요"); }
+  if (!topic && !attached.length) { $("#topic").focus(); return toast("주제를 입력하거나 파일을 넣어 주세요"); }
   const btn = $("#btnMake"); btn.disabled = true;
   try {
-    await post("api/make", { topic, force });
-    toast(`시작했어요 · ${topic}`);
-    $("#topic").value = "";
+    const files = await Promise.all(attached.map(async (f) => ({ name: f.name, data: await toBase64(f) })));
+    await post("api/make", { topic, force, files });
+    toast(`시작했어요 · ${topic || `파일 ${files.length}개`}`);
+    $("#topic").value = ""; attached = []; drawFiles();
   } catch (e) {
     if (e.status === 409 && confirm("이미 쓰고 있는 글이 있어요. 하나 더 시작할까요?")) return make(true);
     toast(`실패: ${e.message}`);

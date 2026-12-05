@@ -6,7 +6,8 @@
 {
   "slug": "2026-12-05-stock-beginner-guide",
   "title": "대표 제목 (블로그 제목과 같아도 됨)",
-  "topic": "사용자가 준 주제 그대로",
+  "topic": "사용자가 준 주제 그대로 (없었으면 파일을 읽고 정한 주제)",
+  "inputs": [ "사용자가 넣은 파일 이름 (없으면 빈 배열)" ],
   "date": "2026-12-05",
   "summary": "핵심 메시지 한두 문장",
   "titles": { "blog": "", "youtube": "", "lyrics": "", "shorts": "" },
@@ -23,4 +24,4 @@
 ```
 
 - `saved` 는 사이트의 「저장」 버튼이 채운다 (에이전트는 비워 둔다).
-- `research/` 폴더: `gemini_analysis.md`, `gemini_youtube.md`, `gemini_others.md`, `gemini_blog.md`, `gemini_lyrics.md`, `gemini_shorts.md`, `factcheck.md`.
+- `research/` 폴더: `input/`(첨부 파일 복사본), `input_summary.md`, `gemini_analysis.md`, `gemini_youtube.md`, `gemini_others.md`, `gemini_blog.md`, `gemini_lyrics.md`, `gemini_shorts.md`, `factcheck.md`.

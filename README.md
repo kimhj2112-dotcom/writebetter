@@ -17,6 +17,12 @@ makeshort(버튼 → Paseo → Claude, 진행 상황 · 목록 · 상세 화면)
 | `WRITEBETTER_MODE` | auto | `default` 면 에이전트가 명령마다 Paseo 앱에서 허가를 묻는다 |
 | `WRITEBETTER_DRIVE` | `G:/내 드라이브/writebetter` | 저장 폴더 |
 
+## 파일 넣기
+주제 칸 옆 **📎 파일**, 끌어다 놓기, **Ctrl+V**(복사한 파일·캡처 이미지)로 자료를 넣을 수 있다. 주제 칸에 200자 넘는 글을 붙여넣으면 `붙여넣은 글 N.txt` 파일로 들어간다.
+- 받는 형식: txt · md · csv · json · srt · html · pdf · docx · pptx · xlsx · png · jpg · webp · gif (한 번에 10개, 파일당 20MB)
+- 주제를 비우면 에이전트가 파일을 읽고 주제를 정한다. 둘 다 있으면 주제 중심 + 파일을 1차 자료로.
+- 파일은 `data/input-<작업ID>/` 에 저장되고, 에이전트가 `posts/<slug>/research/input/` 으로 복사해 `input_summary.md` 로 요약한다.
+
 ## 저장
 상세 화면에서 탭(블로그글 · 유튜브대본 · 노래가사 · 쇼츠대본)마다 **💾 저장**, 또는 **4개 모두 저장**.
 「✏️ 고치기」로 고친 내용은 저장할 때 이 PC의 원본에도 반영된다. 드라이브 파일 이름: `날짜_주제_블로그글.md` 처럼.

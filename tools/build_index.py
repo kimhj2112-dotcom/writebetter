@@ -31,6 +31,7 @@ for pj in sorted(POSTS.glob("*/post.json")):
         "summary": p.get("summary", ""),
         "pieces": pieces,
         "sources": len(p.get("sources") or []),
+        "inputs": len(p.get("inputs") or []),
         "saved": p.get("saved", {}),
     })
 items.sort(key=lambda p: (p.get("date") or "", p["slug"]), reverse=True)

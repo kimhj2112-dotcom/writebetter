@@ -60,6 +60,7 @@ function keep() {
 function side() {
   const a = P.youtube_analysis || {}, src = P.sources || [], fc = P.factcheck || {}, rv = P.review || {};
   $("#side").innerHTML = `
+    ${P.inputs?.length ? `<div class="panel reveal"><h4>📎 넣은 파일</h4><ul>${P.inputs.map((n) => `<li><a href="${base}research/input/${encodeURIComponent(n)}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join("")}</ul></div>` : ""}
     ${a.videos?.length ? `<div class="panel reveal"><h4>📺 분석한 인기 영상 (조회순)</h4><ol>${a.videos.map((v) => `<li>${v.url ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.title)}</a>` : esc(v.title)}<br><span class="hint">${esc([v.channel, v.views, v.length].filter(Boolean).join(" · "))}</span></li>`).join("")}</ol></div>` : ""}
     ${a.style?.length ? `<div class="panel reveal" style="--d:1"><h4>🎯 따라 쓴 스타일</h4><ul>${a.style.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""}
     ${src.length ? `<div class="panel reveal" style="--d:2"><h4>📚 확인한 출처 ${src.length}개</h4><ol>${src.map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a>${s.publisher ? ` <span class="hint">${esc(s.publisher)}</span>` : ""}</li>`).join("")}</ol></div>` : ""}

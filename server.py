@@ -7,11 +7,14 @@ API
   GET  /api/posts    posts/index.json
   GET  /api/jobs     작업 목록 (+ Paseo 에이전트 상태)
   GET  /api/health   provider · mode · 구글 드라이브 폴더 연결 여부
-  POST /api/make     {"topic": "주제", "force": false}
+  POST /api/make     {"topic": "주제", "force": false, "files": [{"name": "자료.pdf", "data": "<base64>"}]}
+                     주제 또는 파일 중 하나는 있어야 한다. 파일은 data/input-<job_id>/ 에 저장되고 에이전트가 먼저 읽는다
                      → Paseo로 Claude 글 제작 에이전트 실행 (제미나이 유튜브 분석·초안 → 자료조사·인용 → 개선본 4종)
   POST /api/save     {"slug": "...", "kinds": ["blog", ...], "contents": {"blog": "고친 글"}}
                      → (고친 글이 있으면 먼저 이 PC에 저장하고) 구글 드라이브 writebetter 폴더로 복사
 """
+import base64
+import binascii
 import json
 import os
 import re
@@ -38,6 +41,10 @@ if MODE == "default":
 PROMPTS = ROOT / "prompts"
 ACTIVE = {"queued", "analyzing", "drafting", "research", "writing", "reviewing"}
 SLUG_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$")
+# 첨부 파일: 에이전트(Claude)가 읽을 수 있는 형식만 받는다
+INPUT_EXTS = {".txt", ".md", ".csv", ".json", ".srt", ".html", ".htm", ".pdf", ".docx", ".pptx", ".xlsx",
+              ".png", ".jpg", ".jpeg", ".webp", ".gif"}
+MAX_FILES, MAX_FILE_MB, MAX_BODY_MB = 10, 20, 60
 lock = threading.Lock()
 
 
@@ -95,7 +102,52 @@ def new_job_id():
     return datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:4]
 
 
-def launch(topic, force=False):
+def clean_filename(name, used):
+    name = Path(str(name)).name
+    stem, ext = os.path.splitext(name)
+    stem = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", stem).strip(" .")[:60] or "file"
+    out, n = stem + ext.lower(), 2
+    while out in used:
+        out, n = f"{stem}-{n}{ext.lower()}", n + 1
+    used.add(out)
+    return out
+
+
+def decode_files(files):
+    """[{name, data(base64)}] → [(파일이름, bytes)]. 문제가 있으면 ValueError(한국어 메시지)."""
+    if not isinstance(files, list):
+        return []
+    if len(files) > MAX_FILES:
+        raise ValueError(f"파일은 {MAX_FILES}개까지 넣을 수 있어요")
+    out, used = [], set()
+    for f in files:
+        if not isinstance(f, dict):
+            continue
+        name = str(f.get("name") or "")
+        ext = os.path.splitext(name)[1].lower()
+        if ext not in INPUT_EXTS:
+            raise ValueError(f"읽을 수 없는 형식이에요: {name} (txt·md·pdf·docx·pptx·xlsx·csv·이미지)")
+        try:
+            data = base64.b64decode(str(f.get("data") or ""), validate=True)
+        except (binascii.Error, ValueError):
+            raise ValueError(f"파일을 읽지 못했어요: {name}")
+        if not data:
+            raise ValueError(f"빈 파일이에요: {name}")
+        if len(data) > MAX_FILE_MB * 1024 * 1024:
+            raise ValueError(f"{name} 이(가) {MAX_FILE_MB}MB 보다 커요")
+        out.append((clean_filename(name, used), data))
+    return out
+
+
+def inputs_block(job_id, saved):
+    if not saved:
+        return "(없음 — 주제만으로 진행)"
+    rel = f"data/input-{job_id}"
+    return "\n".join([f"폴더 `{rel}/` 에 사용자가 넣은 파일 {len(saved)}개:"] +
+                      [f"  - `{rel}/{n}` ({max(1, size // 1024)}KB)" for n, size in saved])
+
+
+def launch(topic, force=False, files=()):
     with lock:
         jobs = read_json(JOBS_FILE, [])
         st = agent_statuses()
@@ -104,15 +156,25 @@ def launch(topic, force=False):
         if running and not force:
             return 409, {"error": "이미 진행 중인 작업이 있습니다", "job": running[-1]}
         job_id = new_job_id()
+        saved = []
+        if files:
+            folder = ROOT / "data" / f"input-{job_id}"
+            folder.mkdir(parents=True, exist_ok=True)
+            for name, data in files:
+                (folder / name).write_bytes(data)
+                saved.append((name, len(data)))
         prompt = (PROMPTS / "make_writing.md").read_text(encoding="utf-8")
-        for k, v in {"JOB_ID": job_id, "DATE": datetime.now().strftime("%Y-%m-%d"), "TOPIC": topic}.items():
+        for k, v in {"JOB_ID": job_id, "DATE": datetime.now().strftime("%Y-%m-%d"),
+                     "TOPIC": topic or "(없음 — 첨부 파일을 읽고 정한다)", "INPUTS": inputs_block(job_id, saved)}.items():
             prompt = prompt.replace("{{" + k + "}}", v)
-        job = {"id": job_id, "status": "queued", "topic": topic, "created": datetime.now().isoformat(timespec="seconds")}
+        title = topic or f"파일 {len(saved)}개: {saved[0][0]}"
+        job = {"id": job_id, "status": "queued", "topic": topic or f"📎 {', '.join(n for n, _ in saved)}",
+               "inputs": [n for n, _ in saved], "created": datetime.now().isoformat(timespec="seconds")}
         try:
             out = run_paseo([
                 "run", "--no-wait", "--json", "--provider", PROVIDER,
                 *(["--mode", MODE] if MODE else []),
-                "--title", f"writebetter · {topic[:40]} · {job_id[:13]}",
+                "--title", f"writebetter · {title[:40]} · {job_id[:13]}",
                 "--label", "app=writebetter", "--label", f"job={job_id}",
                 "--cwd", str(ROOT), prompt,
             ], timeout=90)
@@ -188,6 +250,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def body(self):
         n = int(self.headers.get("Content-Length") or 0)
+        if n > MAX_BODY_MB * 1024 * 1024:
+            self.rfile.read(n)
+            return {"_too_big": True}
         try:
             return json.loads(self.rfile.read(n) or b"{}")
         except (json.JSONDecodeError, UnicodeDecodeError):
@@ -209,11 +274,17 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         path = self.path.split("?")[0]
         b = self.body()
+        if b.get("_too_big"):
+            return self.send_json(413, {"error": f"한 번에 {MAX_BODY_MB}MB 까지만 보낼 수 있어요"})
         if path == "/api/make":
             topic = (b.get("topic") or "").strip()[:200]
-            if not topic:
-                return self.send_json(400, {"error": "주제를 입력해 주세요"})
-            code, data = launch(topic, bool(b.get("force")))
+            try:
+                files = decode_files(b.get("files"))
+            except ValueError as e:
+                return self.send_json(400, {"error": str(e)})
+            if not topic and not files:
+                return self.send_json(400, {"error": "주제를 입력하거나 파일을 넣어 주세요"})
+            code, data = launch(topic, bool(b.get("force")), files)
             return self.send_json(code, data)
         if path == "/api/save":
             slug = b.get("slug") or ""
