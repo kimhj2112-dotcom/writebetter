@@ -48,7 +48,8 @@ async function loadJobs() {
   if (!serverOk) { $("#makeHint").textContent = "서버 없이 열려 있어요 — start.bat 으로 실행하면 글 만들기가 켜집니다"; $("#btnMake").disabled = true; return; }
   const { jobs } = await api("api/jobs");
   const active = jobs.filter((j) => ACTIVE.has(j.status) && !j.stale);
-  const recentFail = jobs.find((j) => j.status === "failed" && Date.now() - new Date(j.updated || j.created) < 30 * 60e3);
+  const recentFail = jobs.find((j) => j.status === "failed" && !dismissed.has(j.id) && Date.now() - new Date(j.updated || j.created) < 30 * 60e3);
+  shownFail = active.length ? null : recentFail?.id || null;
   $("#jobs").innerHTML = [...active, ...(active.length || !recentFail ? [] : [recentFail])].map(jobHtml).join("");
   const running = active.length > 0;
   $("#btnMake").classList.toggle("busy", running);
@@ -151,6 +152,19 @@ async function make(force = false) {
     toast(`실패: ${e.message}`);
   } finally { btn.disabled = false; loadJobs().catch(() => {}); }
 }
+
+// ── 초기화: 주제 칸 · 넣은 파일 · 실패 알림을 지운다 (쓰는 중인 작업은 건드리지 않는다) ──
+const dismissed = new Set(JSON.parse(localStorage.getItem("wb-dismissed") || "[]"));
+let shownFail = null;
+function resetForm() {
+  const had = $("#topic").value.trim() || attached.length || shownFail;
+  $("#topic").value = ""; attached = []; pasteN = 0; drawFiles();
+  if (shownFail) { dismissed.add(shownFail); localStorage.setItem("wb-dismissed", JSON.stringify([...dismissed].slice(-50))); }
+  loadJobs().catch(() => {});
+  $("#topic").focus();
+  toast(had ? "초기화했어요 — 새 주제를 넣어 주세요" : "이미 비어 있어요");
+}
+$("#btnReset").addEventListener("click", resetForm);
 
 $("#btnMake").addEventListener("click", (e) => { ripple(e); make(); });
 $("#topic").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) make(); });
