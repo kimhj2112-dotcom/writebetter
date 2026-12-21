@@ -10,7 +10,7 @@ DATA = ROOT / "data"
 JOBS_FILE = DATA / "jobs.json"
 INDEX_FILE = POSTS / "index.json"
 # 구글 드라이브 데스크톱 앱이 G: 로 연결돼 있다. 다른 곳이면 WRITEBETTER_DRIVE 로 바꾼다.
-DRIVE_DIR = Path(os.environ.get("WRITEBETTER_DRIVE", "G:/내 드라이브/writebetter"))
+DRIVE_DIR = Path(os.environ.get("WRITEBETTER_DRIVE", "G:/내 드라이브/writebetter" if os.name == "nt" else Path.home() / "GoogleDrive" / "writebetter"))
 
 # 글 종류: 키 → (화면 이름, 파일 이름)
 KINDS = {
