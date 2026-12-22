@@ -37,6 +37,8 @@ prompts/make_writing.md    제작 에이전트 지시서 ← 흐름을 바꾸려
 docs/WRITING_RULES.md      글쓰기 규칙 (분량·구성·인용·평가)
 docs/POST_SCHEMA.md        post.json 형식
 tools/ask_gemini.py        제미나이 CLI 호출 (웹검색 포함) → 답을 md 로 저장
+tools/ask_meta_ai.py       Meta AI(쓰레드·인스타) — 리눅스: claude -p --chrome 으로 크롬의 meta.ai 에 질문 → md 저장
+                           윈도우: 에이전트가 ego 브라우저로 직접 (AGENT_BROWSER · META_AI_BACKEND 로 바꿀 수 있음)
 tools/job.py · build_index.py
 posts/<slug>/              post.json, blog.md, youtube.md, lyrics.md, shorts.md, motion.md, research/
 data/jobs.json             작업 상태 (git 제외)

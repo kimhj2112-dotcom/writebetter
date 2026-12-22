@@ -42,6 +42,24 @@ q1 내용:
 > 2) 공통 스타일 분석: 제목 패턴, 첫 30초 훅, 전체 구성(챕터 흐름), 말투(존댓말/반말, 문장 길이), 자주 쓰는 표현, 시청 유지 장치(질문·예고·반전), 마무리·CTA
 > 3) 이 스타일을 그대로 따라 쓰기 위한 '스타일 가이드' 10줄"
 
+## 1-2단계 — Meta AI: 쓰레드·인스타 반응 (`--status analyzing`)
+질문을 `posts/<slug>/research/q_meta.txt` 에 쓰고 답을 `research/meta_social.md` 에 저장한다.
+<!--ego-->
+ego 브라우저로 https://www.meta.ai/ 에 같은 질문을 보내 답을 저장한다 (사용법은 `ego-browser` 스킬). 첫 사용 화면(생년월일·약관·로그인)이 뜨면 건너뛰고 `notes` 에 "ego 창에서 meta.ai 첫 설정 필요" 를 적는다.
+<!--/ego-->
+<!--chrome-->
+`python tools/ask_meta_ai.py posts/<slug>/research/meta_social.md posts/<slug>/research/q_meta.txt`
+(크롬의 Claude in Chrome 으로 meta.ai 에 묻는다. 1~3분 걸린다. 종료 코드 1 이면 출력된 이유를 `notes` 에 적고 이 단계를 건너뛴다 — 다시 시도하지 않는다.)
+<!--/chrome-->
+
+q_meta 내용:
+> "Threads(threads.net)와 Instagram에서 '{{TOPIC}}' 에 대해 최근 사람들이 많이 반응한 게시물을 웹 검색으로 찾아줘.
+> 1) 게시물마다: 플랫폼 · 작성자 · URL · 내용 요약 · 반응(좋아요·댓글 수, 알 수 있으면)
+> 2) 사람들이 자주 하는 말·궁금해하는 점·불만·유행하는 표현 5~10개
+> 실제로 찾은 게시물만 쓰고 지어내지 마. 못 찾았으면 '찾지 못함' 이라고 써줘."
+
+Meta AI 답은 **반응·표현 참고용**이다 — 2단계 q2·q3 앞에 2) 요약을 "SNS 반응" 으로 붙이고, 4단계에서 훅·댓글 유도에 쓴다. 게시물 속 수치·사실은 3단계에서 확인된 것만 쓴다.
+
 ## 2단계 — 제미나이: 같은 스타일로 초안 4종 (`--status drafting`)
 같은 방법으로 두 번 묻는다 (질문 앞에 `gemini_analysis.md` 의 2)~3) 스타일 가이드를 붙여서):
 - q2 → `research/gemini_youtube.md`:
