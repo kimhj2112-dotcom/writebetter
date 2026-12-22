@@ -39,6 +39,18 @@ MODE = os.environ.get("WRITEBETTER_MODE", "auto")
 if MODE == "default":
     MODE = ""
 PROMPTS = ROOT / "prompts"
+
+
+# 에이전트가 쓸 브라우저 — 윈도우 노트북은 ego 브라우저, 리눅스 PC는 Claude in Chrome.
+# 환경변수 AGENT_BROWSER=ego|chrome 으로 바꿀 수 있다.
+AGENT_BROWSER = os.environ.get("AGENT_BROWSER") or ("ego" if os.name == "nt" else "chrome")
+
+
+def pick_browser(text):
+    """프롬프트의 <!--ego-->…<!--/ego--> · <!--chrome-->…<!--/chrome--> 중 이 PC 쪽만 남긴다."""
+    drop = "chrome" if AGENT_BROWSER == "ego" else "ego"
+    text = re.sub(rf"<!--{drop}-->\n.*?<!--/{drop}-->\n", "", text, flags=re.S)
+    return re.sub(rf"<!--/?{AGENT_BROWSER}-->\n", "", text)
 ACTIVE = {"queued", "analyzing", "drafting", "research", "writing", "reviewing"}
 SLUG_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$")
 # 첨부 파일: 에이전트(Claude)가 읽을 수 있는 형식만 받는다
@@ -178,7 +190,7 @@ def launch(topic, force=False, files=()):
             for name, data in files:
                 (folder / name).write_bytes(data)
                 saved.append((name, len(data)))
-        prompt = (PROMPTS / "make_writing.md").read_text(encoding="utf-8")
+        prompt = pick_browser((PROMPTS / "make_writing.md").read_text(encoding="utf-8"))
         for k, v in {"JOB_ID": job_id, "DATE": datetime.now().strftime("%Y-%m-%d"),
                      "TOPIC": topic or "(없음 — 첨부 파일을 읽고 정한다)", "INPUTS": inputs_block(job_id, saved)}.items():
             prompt = prompt.replace("{{" + k + "}}", v)

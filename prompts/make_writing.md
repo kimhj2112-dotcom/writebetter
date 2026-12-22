@@ -29,7 +29,12 @@
 ## 1단계 — 제미나이: 유튜브 조회순 분석 (`--status analyzing`)
 제미나이 CLI 를 쓴다: 질문을 `posts/<slug>/research/q1.txt` 에 쓰고
 `python tools/ask_gemini.py posts/<slug>/research/gemini_analysis.md posts/<slug>/research/q1.txt`
+<!--ego-->
+(종료 코드 2 = CLI 없음 → ego 브라우저로 https://gemini.google.com/app 에 같은 질문을 보내 답을 저장. 사용법은 `ego-browser` 스킬.)
+<!--/ego-->
+<!--chrome-->
 (종료 코드 2 = CLI 없음 → 크롬(Claude in Chrome)의 새 탭에서 https://gemini.google.com/app 에 같은 질문을 보내 답을 `get_page_text` 로 읽어 저장. 도구는 ToolSearch 한 번으로 `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__find,mcp__claude-in-chrome__form_input,mcp__claude-in-chrome__get_page_text` 를 불러오고, `tabs_context_mcp` → `tabs_create_mcp` 로 새 탭에서만 일한 뒤 그 탭을 닫는다. 확장이 연결 안 됐으면 다시 시도하지 말고 job 에 "크롬 확장 연결 필요" 를 남긴다.)
+<!--/chrome-->
 
 q1 내용:
 > "{{DATE}} 기준으로 구글 웹검색 도구를 꼭 써서 답해줘. 유튜브에서 '{{TOPIC}}' 관련 영상을 **조회수 높은 순**으로 찾아 상위 5~8개를 분석해줘.
