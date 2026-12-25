@@ -22,6 +22,11 @@ exe = shutil.which("gemini")
 if not exe:
     print("gemini CLI 없음 (npm i -g @google/gemini-cli)")
     sys.exit(2)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gemini_gate as gate  # noqa: E402
+if not gate.free_key_set():  # 지금 GEMINI_API_KEY 는 결제가 붙어 있어 돈이 든다 → 브라우저 제미나이(무료)로 넘어가게
+    print("무료 제미나이 키가 아직 없어서 CLI 를 쓰지 않아요 (결제 키라 돈이 들어요) → 브라우저 제미나이로")
+    sys.exit(2)
 
 # 긴 질문은 인자 대신 표준입력으로 넘긴다 (Windows 명령줄 길이·한글 깨짐 방지)
 r = subprocess.run([exe, "--skip-trust", "-p", "아래 표준입력의 지시를 따라 답해줘."], input=prompt,
